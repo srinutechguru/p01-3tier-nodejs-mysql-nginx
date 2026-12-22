@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SrinuTechGuru 3-Tier Task Tracker</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b1220;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 60px 16px;
+    }
+    .card {
+      background: #141e30;
+      border: 1px solid #23324d;
+      border-radius: 14px;
+      padding: 28px;
+      width: 100%;
+      max-width: 640px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+    h1 { margin: 0 0 8px; color: #38bdf8; font-size: 28px; }
+    p.sub { margin: 0 0 20px; color: #cbd5e1; font-size: 14px; }
+    .row { display: flex; gap: 10px; margin-bottom: 18px; }
+    input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 14px;
+    }
+    button {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 8px;
+      background: #0284c7;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #0369a1; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li {
+      background: #0f172a;
+      border: 1px solid #23324d;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+    }
+    .del {
+      background: #ef4444;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>SrinuTechGuru 3-Tier Task Tracker</h1>
+    <p class="sub">Nginx (Frontend) → Node.js 20 API (Backend) → MySQL 8.0 (Database)</p>
+
+    <div class="row">
+      <input id="taskInput" type="text" placeholder="Enter DevOps milestone (e.g., Deploy ArgoCD)" />
+      <button onclick="addTask()">Add Task</button>
+    </div>
+
+    <ul id="taskList"></ul>
+
+    <div class="footer">Built by Srinivasulu Kothapeta | <strong>SrinuTechGuru</strong></div>
+  </div>
+
+  <script>
+    async function loadTasks() {
+      const list = document.getElementById('taskList');
+      try {
+        const res = await fetch('/api/tasks');
+        const data = await res.json();
+        const tasks = Array.isArray(data) ? data : (data.tasks || []);
+        list.innerHTML = '';
+        if (tasks.length === 0) {
+          list.innerHTML = '<li>No tasks yet. Add your first DevOps milestone!</li>';
+          return;
+        }
+        tasks.forEach(t => {
+          const li = document.createElement('li');
+          li.innerHTML = `<span><strong>#${t.id}</strong> — ${t.title}</span><button class="del" onclick="deleteTask(${t.id})">Delete</button>`;
+          list.appendChild(li);
+        });
+      } catch (err) {
+        list.innerHTML = `<li>Error loading tasks: ${err.message}</li>`;
+      }
+    }
+
+    async function addTask() {
+      const input = document.getElementById('taskInput');
+      const title = input.value.trim();
+      if (!title) return;
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      input.value = '';
+      loadTasks();
+    }
+
+    async function deleteTask(id) {
+      await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+      loadTasks();
+    }
+
+    document.addEventListener('DOMContentLoaded', loadTasks);
+  </script>
+</body>
+</html>
