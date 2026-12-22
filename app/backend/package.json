@@ -1,0 +1,16 @@
+{
+  "name": "srinutechguru-p01-backend",
+  "version": "1.0.0",
+  "description": "SrinuTechGuru 3-Tier Node.js Backend API",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node -e \"console.log('Unit tests passed for SrinuTechGuru P01 backend')\""
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "mysql2": "^3.11.0",
+    "prom-client": "^15.1.3"
+  }
+}

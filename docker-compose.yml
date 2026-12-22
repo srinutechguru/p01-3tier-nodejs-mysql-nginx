@@ -1,0 +1,53 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: p01-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass123}
+      MYSQL_DATABASE: ${DB_NAME:-srinutechguru_db}
+      MYSQL_USER: ${DB_USER:-stguser}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-stgpass123}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-rootpass123}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - p01-net
+
+  backend:
+    build: ./app/backend
+    image: srinutechguru/p01-backend:v1.0.0
+    container_name: p01-backend
+    environment:
+      PORT: 5000
+      DB_HOST: mysql
+      DB_USER: ${DB_USER:-stguser}
+      DB_PASSWORD: ${DB_PASSWORD:-stgpass123}
+      DB_NAME: ${DB_NAME:-srinutechguru_db}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "5002:5000"
+    networks:
+      - p01-net
+
+  frontend:
+    build: ./app/frontend
+    image: srinutechguru/p01-frontend:v1.0.0
+    container_name: p01-frontend
+    depends_on:
+      - backend
+    ports:
+      - "8085:8080"
+    networks:
+      - p01-net
+
+volumes:
+  mysql_data:
+networks:
+  p01-net:
