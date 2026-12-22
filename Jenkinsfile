@@ -103,8 +103,20 @@ pipeline {
       }
     }
 
-    stage('8. Deploy to KinD (dev)') {
+    stage('8. Approve & Deploy (dev)') {
       steps {
+        script {
+          slackSend(channel: env.SLACK_CHANNEL, color: 'warning', message: ":hourglass_flowing_sand: *[P01 #${BUILD_NUMBER}] DEV approval required by `dev-manager`* — <${BUILD_URL}input|Click to Approve>")
+          timeout(time: 30, unit: 'MINUTES') {
+            env.DEV_APPROVER = input(
+              message: 'DEV Manager: Approve deployment to DEV (p01-dev)?',
+              ok: 'Yes, Deploy DEV',
+              submitter: 'dev-manager,admin',
+              submitterParameter: 'APPROVER'
+            )
+          }
+          echo "DEV deployment approved by: ${env.DEV_APPROVER}"
+        }
         withCredentials([file(credentialsId: env.KUBECONFIG_CRED, variable: 'KUBECONFIG')]) {
           sh '''
             kubectl create namespace p01-dev --dry-run=client -o yaml | kubectl apply -f -
@@ -115,18 +127,24 @@ pipeline {
         }
       }
       post {
-        success { slackSend(channel: env.SLACK_CHANNEL, color: 'good', message: ":white_check_mark: *[P01 #${BUILD_NUMBER}] Deployed to DEV (`p01-dev`)*") }
-        failure { slackSend(channel: env.SLACK_CHANNEL, color: 'danger', message: ":x: *[P01 #${BUILD_NUMBER}] DEV deploy FAILED* (<${BUILD_URL}|Logs>)") }
+        success { slackSend(channel: env.SLACK_CHANNEL, color: 'good', message: ":white_check_mark: *[P01 #${BUILD_NUMBER}] Deployed to DEV (`p01-dev`)* | Approved by: `${env.DEV_APPROVER}`") }
+        failure { slackSend(channel: env.SLACK_CHANNEL, color: 'danger', message: ":x: *[P01 #${BUILD_NUMBER}] DEV deploy FAILED or aborted* (<${BUILD_URL}|Logs>)") }
       }
     }
 
     stage('9. Approve & Deploy (qa)') {
       steps {
         script {
-          slackSend(channel: env.SLACK_CHANNEL, color: 'warning', message: ":hourglass_flowing_sand: *[P01 #${BUILD_NUMBER}] Approval required for QA* — <${BUILD_URL}input|Click to Approve>")
+          slackSend(channel: env.SLACK_CHANNEL, color: 'warning', message: ":hourglass_flowing_sand: *[P01 #${BUILD_NUMBER}] QA approval required by `qa-manager`* — <${BUILD_URL}input|Click to Approve>")
           timeout(time: 30, unit: 'MINUTES') {
-            input message: 'Deploy P01 to QA (p01-qa)?', ok: 'Yes, Deploy QA'
+            env.QA_APPROVER = input(
+              message: 'QA Manager: Approve deployment to QA (p01-qa)?',
+              ok: 'Yes, Deploy QA',
+              submitter: 'qa-manager,admin',
+              submitterParameter: 'APPROVER'
+            )
           }
+          echo "QA deployment approved by: ${env.QA_APPROVER}"
         }
         withCredentials([file(credentialsId: env.KUBECONFIG_CRED, variable: 'KUBECONFIG')]) {
           sh '''
@@ -138,7 +156,7 @@ pipeline {
         }
       }
       post {
-        success { slackSend(channel: env.SLACK_CHANNEL, color: 'good', message: ":white_check_mark: *[P01 #${BUILD_NUMBER}] Deployed to QA (`p01-qa`)*") }
+        success { slackSend(channel: env.SLACK_CHANNEL, color: 'good', message: ":white_check_mark: *[P01 #${BUILD_NUMBER}] Deployed to QA (`p01-qa`)* | Approved by: `${env.QA_APPROVER}`") }
         failure { slackSend(channel: env.SLACK_CHANNEL, color: 'danger', message: ":x: *[P01 #${BUILD_NUMBER}] QA deploy FAILED or aborted*") }
       }
     }
@@ -146,10 +164,16 @@ pipeline {
     stage('10. Approve & Deploy (perf)') {
       steps {
         script {
-          slackSend(channel: env.SLACK_CHANNEL, color: 'warning', message: ":hourglass_flowing_sand: *[P01 #${BUILD_NUMBER}] Approval required for PERF* — <${BUILD_URL}input|Click to Approve>")
+          slackSend(channel: env.SLACK_CHANNEL, color: 'warning', message: ":hourglass_flowing_sand: *[P01 #${BUILD_NUMBER}] PERF approval required by `perf-manager`* — <${BUILD_URL}input|Click to Approve>")
           timeout(time: 30, unit: 'MINUTES') {
-            input message: 'Deploy P01 to PERF (p01-perf)?', ok: 'Yes, Deploy PERF'
+            env.PERF_APPROVER = input(
+              message: 'PERF Manager: Approve deployment to PERF (p01-perf)?',
+              ok: 'Yes, Deploy PERF',
+              submitter: 'perf-manager,admin',
+              submitterParameter: 'APPROVER'
+            )
           }
+          echo "PERF deployment approved by: ${env.PERF_APPROVER}"
         }
         withCredentials([file(credentialsId: env.KUBECONFIG_CRED, variable: 'KUBECONFIG')]) {
           sh '''
@@ -161,7 +185,7 @@ pipeline {
         }
       }
       post {
-        success { slackSend(channel: env.SLACK_CHANNEL, color: 'good', message: ":white_check_mark: *[P01 #${BUILD_NUMBER}] Deployed to PERF (`p01-perf`)*") }
+        success { slackSend(channel: env.SLACK_CHANNEL, color: 'good', message: ":white_check_mark: *[P01 #${BUILD_NUMBER}] Deployed to PERF (`p01-perf`)* | Approved by: `${env.PERF_APPROVER}`") }
         failure { slackSend(channel: env.SLACK_CHANNEL, color: 'danger', message: ":x: *[P01 #${BUILD_NUMBER}] PERF deploy FAILED or aborted*") }
       }
     }
@@ -169,10 +193,16 @@ pipeline {
     stage('11. Approve & Deploy (uat)') {
       steps {
         script {
-          slackSend(channel: env.SLACK_CHANNEL, color: 'warning', message: ":hourglass_flowing_sand: *[P01 #${BUILD_NUMBER}] Approval required for UAT* — <${BUILD_URL}input|Click to Approve>")
+          slackSend(channel: env.SLACK_CHANNEL, color: 'warning', message: ":hourglass_flowing_sand: *[P01 #${BUILD_NUMBER}] UAT approval required by `uat-manager`* — <${BUILD_URL}input|Click to Approve>")
           timeout(time: 30, unit: 'MINUTES') {
-            input message: 'Deploy P01 to UAT (p01-uat)?', ok: 'Yes, Deploy UAT'
+            env.UAT_APPROVER = input(
+              message: 'UAT Manager: Approve deployment to UAT (p01-uat)?',
+              ok: 'Yes, Deploy UAT',
+              submitter: 'uat-manager,admin',
+              submitterParameter: 'APPROVER'
+            )
           }
+          echo "UAT deployment approved by: ${env.UAT_APPROVER}"
         }
         withCredentials([file(credentialsId: env.KUBECONFIG_CRED, variable: 'KUBECONFIG')]) {
           sh '''
@@ -184,7 +214,7 @@ pipeline {
         }
       }
       post {
-        success { slackSend(channel: env.SLACK_CHANNEL, color: 'good', message: ":white_check_mark: *[P01 #${BUILD_NUMBER}] Deployed to UAT (`p01-uat`)*") }
+        success { slackSend(channel: env.SLACK_CHANNEL, color: 'good', message: ":white_check_mark: *[P01 #${BUILD_NUMBER}] Deployed to UAT (`p01-uat`)* | Approved by: `${env.UAT_APPROVER}`") }
         failure { slackSend(channel: env.SLACK_CHANNEL, color: 'danger', message: ":x: *[P01 #${BUILD_NUMBER}] UAT deploy FAILED or aborted*") }
       }
     }
@@ -192,10 +222,16 @@ pipeline {
     stage('12. Approve & Deploy (pre-prod)') {
       steps {
         script {
-          slackSend(channel: env.SLACK_CHANNEL, color: 'warning', message: ":hourglass_flowing_sand: *[P01 #${BUILD_NUMBER}] Approval required for PRE-PROD* — <${BUILD_URL}input|Click to Approve>")
+          slackSend(channel: env.SLACK_CHANNEL, color: 'warning', message: ":hourglass_flowing_sand: *[P01 #${BUILD_NUMBER}] PRE-PROD approval required by `preprod-manager`* — <${BUILD_URL}input|Click to Approve>")
           timeout(time: 30, unit: 'MINUTES') {
-            input message: 'Deploy P01 to PRE-PROD (p01-pre-prod)?', ok: 'Yes, Deploy PRE-PROD'
+            env.PREPROD_APPROVER = input(
+              message: 'PRE-PROD Manager: Approve deployment to PRE-PROD (p01-pre-prod)?',
+              ok: 'Yes, Deploy PRE-PROD',
+              submitter: 'preprod-manager,admin',
+              submitterParameter: 'APPROVER'
+            )
           }
+          echo "PRE-PROD deployment approved by: ${env.PREPROD_APPROVER}"
         }
         withCredentials([file(credentialsId: env.KUBECONFIG_CRED, variable: 'KUBECONFIG')]) {
           sh '''
@@ -207,7 +243,7 @@ pipeline {
         }
       }
       post {
-        success { slackSend(channel: env.SLACK_CHANNEL, color: 'good', message: ":white_check_mark: *[P01 #${BUILD_NUMBER}] Deployed to PRE-PROD (`p01-pre-prod`)*") }
+        success { slackSend(channel: env.SLACK_CHANNEL, color: 'good', message: ":white_check_mark: *[P01 #${BUILD_NUMBER}] Deployed to PRE-PROD (`p01-pre-prod`)* | Approved by: `${env.PREPROD_APPROVER}`") }
         failure { slackSend(channel: env.SLACK_CHANNEL, color: 'danger', message: ":x: *[P01 #${BUILD_NUMBER}] PRE-PROD deploy FAILED or aborted*") }
       }
     }
@@ -215,10 +251,16 @@ pipeline {
     stage('13. Approve & Deploy (prod)') {
       steps {
         script {
-          slackSend(channel: env.SLACK_CHANNEL, color: 'warning', message: ":rotating_light: *[P01 #${BUILD_NUMBER}] PRODUCTION approval required!* — <${BUILD_URL}input|Click to Approve>")
+          slackSend(channel: env.SLACK_CHANNEL, color: 'warning', message: ":rotating_light: *[P01 #${BUILD_NUMBER}] PRODUCTION approval required by `prod-manager`!* — <${BUILD_URL}input|Click to Approve>")
           timeout(time: 30, unit: 'MINUTES') {
-            input message: 'FINAL APPROVAL: Deploy P01 to PRODUCTION (p01-prod)?', ok: 'Yes, Deploy PROD'
+            env.PROD_APPROVER = input(
+              message: 'FINAL APPROVAL (PROD Manager): Deploy P01 to PRODUCTION (p01-prod)?',
+              ok: 'Yes, Deploy PROD',
+              submitter: 'prod-manager,admin',
+              submitterParameter: 'APPROVER'
+            )
           }
+          echo "PRODUCTION deployment approved by: ${env.PROD_APPROVER}"
         }
         withCredentials([file(credentialsId: env.KUBECONFIG_CRED, variable: 'KUBECONFIG')]) {
           sh '''
@@ -230,7 +272,7 @@ pipeline {
         }
       }
       post {
-        success { slackSend(channel: env.SLACK_CHANNEL, color: 'good', message: ":tada: *[P01 #${BUILD_NUMBER}] PRODUCTION (`p01-prod`) DEPLOYED SUCCESSFULLY!*") }
+        success { slackSend(channel: env.SLACK_CHANNEL, color: 'good', message: ":tada: *[P01 #${BUILD_NUMBER}] PRODUCTION (`p01-prod`) DEPLOYED!* | Approved by: `${env.PROD_APPROVER}`") }
         failure { slackSend(channel: env.SLACK_CHANNEL, color: 'danger', message: ":x: *[P01 #${BUILD_NUMBER}] PRODUCTION deploy FAILED or aborted!*") }
       }
     }
