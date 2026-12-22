@@ -1,0 +1,19 @@
+# Promote to QA
+./scripts/promote.sh qa
+
+# Promote to Staging / Pre-Prod
+./scripts/promote.sh pre-prod
+
+# Promote to Production (triggers confirmation prompt)
+./scripts/promote.sh prod
+
+
+Explanation:
+
+How scripts/promote.sh Works
+
+• Strict Error Handling (set -euo pipefail): Immediately stops execution if any kubectl command fails, an unset variable is referenced, or a piped command errors out.
+• Input & Overlay Validation: Checks that you passed an environment name (dev, qa, perf, uat, pre-prod, or prod) and verifies that the matching k8s/overlays/<env> folder exists before touching the cluster.
+• Production Guardrail: Prompts for explicit y/N confirmation whenever prod is targeted so you do not accidentally push changes to p01-prod.
+• Kustomize Promotion (kubectl apply -k): Renders the base manifests (mysql, backend, frontend, ingress, hpa) combined with the target environment's namespace (p01-<env>) and replica counts, then applies them to your KinD cluster.
+• Rollout Verification: Uses kubectl rollout status to ensure both backend and frontend pods pass their /health readiness probes before printing the live pods and services.
