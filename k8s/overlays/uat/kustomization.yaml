@@ -1,0 +1,11 @@
+# k8s/overlays/uat/kustomization.yaml
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: p01-uat
+resources:
+  - ../../base
+replicas:
+  - name: frontend
+    count: 2
+  - name: backend
+    count: 2
