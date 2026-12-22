@@ -1,0 +1,33 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: p01-3tier-envs
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+          - env: qa
+          - env: perf
+          - env: uat
+          - env: pre-prod
+          - env: prod
+  template:
+    metadata:
+      name: p01-3tier-{{env}}
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/srinutechguru/p01-3tier-nodejs-mysql-nginx.git
+        targetRevision: main
+        path: k8s/overlays/{{env}}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: p01-{{env}}
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
