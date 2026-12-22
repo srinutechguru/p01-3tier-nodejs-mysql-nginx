@@ -9,3 +9,8 @@ replicas:
     count: 1
   - name: backend
     count: 1
+images:
+  - name: srinutechguru/p01-frontend
+    newTag: v1.0.1
+  - name: srinutechguru/p01-backend
+    newTag: v1.0.1
