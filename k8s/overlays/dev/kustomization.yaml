@@ -11,6 +11,6 @@ replicas:
     count: 1
 images:
   - name: srinutechguru/p01-frontend
-    newTag: v1.0.2
+    newTag: v1.0.3
   - name: srinutechguru/p01-backend
-    newTag: v1.0.2
+    newTag: v1.0.3
