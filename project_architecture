@@ -1,0 +1,21 @@
+[ Browser / Client ]
+        │
+        ▼ (http://localhost:8085 or Ingress)
+┌─────────────────────────────────────────┐
+│  Tier 1: Nginx Reverse Proxy + UI       │  (srinutechguru/p01-frontend:v1.0.0)
+│  Port: 8080 (non-root)                  │
+└─────────────────┬───────────────────────┘
+                  │ /api/*
+                  ▼
+┌─────────────────────────────────────────┐
+│  Tier 2: Node.js 20 Express REST API    │  (srinutechguru/p01-backend:v1.0.0)
+│  Port: 5000 | /health | /metrics        │
+└─────────────────┬───────────────────────┘
+                  │ TCP 3306
+                  ▼
+┌─────────────────────────────────────────┐
+│  Tier 3: MySQL 8.0 Database             │  (mysql:8.0 + PersistentVolumeClaim)
+│  Init SQL + Healthcheck                 │
+└─────────────────────────────────────────┘
+
+CI/CD (Mac mini Local): GitHub (srinutechguru) → Jenkins (8080) → SonarQube (9000) → Trivy → Docker Hub → Kustomize → KinD CKA / ArgoCD

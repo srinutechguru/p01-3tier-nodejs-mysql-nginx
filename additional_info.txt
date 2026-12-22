@@ -1,0 +1,65 @@
+Whenever you change the MySQL username (stguser), password (stgpass123), root password (rootpass123), or database name (srinutechguru_db), update these 4 exact places so everything stays in sync:
+
+Local Docker Compose: docker-compose.yml (MYSQL_USER, MYSQL_PASSWORD, MYSQL_ROOT_PASSWORD, DB_USER, DB_PASSWORD).
+
+Backend Defaults: app/backend/server.js (fallback values inside mysql.createPool({...})).
+
+Kubernetes Base: k8s/base/mysql.yaml and k8s/base/backend.yaml (the env: blocks — in production AWS EKS, replace plaintext values with Kubernetes Secret or AWS Secrets Manager).
+
+Database Schema Init: database/init.sql and k8s/base/mysql-init-configmap.yaml (if changing the DB name).
+
+Note: After changing credentials in docker-compose.yml, recreate containers with docker compose down -v && docker compose up -d --build if you want MySQL to re-initialize from scratch.
+
+
+============================================
+End-to-End Execution & Validation (With Sample Input & Output)
+A. Local Docker Compose Test + Browser Test:
+# 1. Build & start all 3 tiers
+docker compose up -d --build
+
+# 2. Validate GET API
+curl -s http://localhost:8085/api/tasks
+
+# 3. Validate POST API (sample input)
+curl -s -X POST http://localhost:8085/api/tasks \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Deploy ArgoCD"}'
+
+
+Sample Output:
+{"success":true,"id":9,"title":"Deploy ArgoCD"}
+
+Browser Check: Open http://localhost:8085, type a task, click Add Task, then press Cmd + Shift + R. It stays on screen because it is saved inside MySQL.
+
+
+==========================
+
+Kubernetes (KinD) Promotion & Validation:
+
+# 1. Load images into KinD nodes
+./scripts/build-and-load.sh
+
+# 2. Validate all 6 Kustomize overlays
+for env in dev qa perf uat pre-prod prod; do
+  kubectl kustomize "k8s/overlays/${env}" > /dev/null && echo "OK: ${env}"
+done
+
+# 3. Promote to dev (and create namespace if needed)
+kubectl create namespace p01-dev --dry-run=client -o yaml | kubectl apply -f -
+./scripts/promote.sh dev
+
+# 4. Port-forward & verify in browser
+kubectl port-forward svc/frontend -n p01-dev 8086:80
+# Open http://localhost:8086
+
+
+
+=====================
+
+Common Real-Time Use Cases:
+Internal DevOps/engineering task & release trackers.
+
+E-commerce & SaaS apps separating web UI, REST API, and relational DB.
+
+Reference blueprint for migrating legacy 3-tier apps from Docker/EC2 to AWS EKS with Kustomize multi-environment promotion.
+

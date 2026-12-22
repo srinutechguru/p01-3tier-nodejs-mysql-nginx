@@ -1,0 +1,24 @@
+Execution & Validation Steps (With Sample Output)
+Run locally via Docker Compose:
+ # cp .env.example .env
+ # docker compose up -d --build
+
+Validate:
+ # chmod +x scripts/*.sh
+ # ./scripts/validate.sh
+
+
+Sample Output:
+{"status":"UP","service":"srinutechguru-p01-backend","db":"CONNECTED"}
+OK
+{"success":true,"brand":"SrinuTechGuru","data":[{"id":3,"title":"Promote Kustomize Overlays: dev -> prod"}]}
+
+
+Open in browser: http://localhost:8085 (UI) | http://localhost:5001/metrics (Prometheus metrics).
+
+Deploy to KinD CKA Cluster:
+ # ./scripts/build-and-load.sh
+ # kubectl apply -k k8s/overlays/dev
+ # kubectl port-forward -n p01-dev svc/frontend 8085:80
+
+
